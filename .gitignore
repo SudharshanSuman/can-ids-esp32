@@ -1,0 +1,16 @@
+# raw + derived data are large; regenerate via the pipeline
+data/raw/
+data/processed/
+data/features/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+
+# model artifacts (large); keep exported C headers in git
+models/*.joblib
+
+# PlatformIO
+firmware/esp32/.pio/
+firmware/esp32/.vscode/
