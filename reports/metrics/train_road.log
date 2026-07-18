@@ -24,3 +24,9 @@
 [I 2026-07-18 23:26:39,589] Trial 22 finished with value: 0.45219382418837323 and parameters: {'n_estimators': 225, 'max_depth': 13, 'min_samples_leaf': 10, 'max_features': 'log2', 'class_weight': 'balanced'}. Best is trial 12 with value: 0.45763483991858706.
 [I 2026-07-18 23:27:09,241] Trial 23 finished with value: 0.45320242029070074 and parameters: {'n_estimators': 275, 'max_depth': 7, 'min_samples_leaf': 13, 'max_features': 'log2', 'class_weight': 'balanced'}. Best is trial 12 with value: 0.45763483991858706.
 [I 2026-07-18 23:27:32,737] Trial 24 finished with value: 0.4570586376110864 and parameters: {'n_estimators': 200, 'max_depth': 10, 'min_samples_leaf': 20, 'max_features': 'log2', 'class_weight': 'balanced'}. Best is trial 12 with value: 0.45763483991858706.
+[road] train windows=21,539,569 (1.11% attack)  test windows=4,794,330 (3.11% attack)
+[road] best CV F1=0.4576  params={'n_estimators': 250, 'max_depth': 9, 'min_samples_leaf': 18, 'max_features': 'log2', 'class_weight': 'balanced'}
+  threshold=0.5074 (oof F1=0.5923 prec=0.5549 rec=0.6351)
+[road] final fit on 1,739,496 rows in 172.7s
+[identical road] accuracy=0.7984  precision=0.0710  recall=0.4529  f1=0.1227  kappa=0.0728  roc_auc=0.7045  ms_per_window_batch=0.0016  ms_per_window_single=54.8552  test_attack_frac=0.0311
+cross-dataset regime skipped: only one dataset available (waiting on manual downloads)

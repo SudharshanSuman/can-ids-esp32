@@ -1,0 +1,57 @@
+[
+  {
+    "rank": 1,
+    "feature": "wmdt",
+    "mean_abs_shap": 0.07400900745662785
+  },
+  {
+    "rank": 2,
+    "feature": "dt_n",
+    "mean_abs_shap": 0.05019002144792835
+  },
+  {
+    "rank": 3,
+    "feature": "cmafid",
+    "mean_abs_shap": 0.04687152042827839
+  },
+  {
+    "rank": 4,
+    "feature": "uidc",
+    "mean_abs_shap": 0.04412390829412071
+  },
+  {
+    "rank": 5,
+    "feature": "nuidc",
+    "mean_abs_shap": 0.04323599997293337
+  },
+  {
+    "rank": 6,
+    "feature": "nuplc",
+    "mean_abs_shap": 0.035923523610235555
+  },
+  {
+    "rank": 7,
+    "feature": "cmafpl",
+    "mean_abs_shap": 0.03570672302276169
+  },
+  {
+    "rank": 8,
+    "feature": "dt_ID_n",
+    "mean_abs_shap": 0.034891087035936005
+  },
+  {
+    "rank": 9,
+    "feature": "uplcw",
+    "mean_abs_shap": 0.03459130031720747
+  },
+  {
+    "rank": 10,
+    "feature": "cmifpl",
+    "mean_abs_shap": 0.0
+  },
+  {
+    "rank": 11,
+    "feature": "cmifid",
+    "mean_abs_shap": 0.0
+  }
+]
