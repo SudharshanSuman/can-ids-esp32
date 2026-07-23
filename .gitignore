@@ -3,10 +3,17 @@ data/raw/
 data/processed/
 data/features/
 
+# python virtualenv (multi-GB — never commit)
+.venv/
+venv/
+
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 *.egg-info/
+
+# temp / backup artifacts
+reports/metrics/*_crash_backup.csv
 
 # model artifacts (large); keep exported C headers in git
 models/*.joblib

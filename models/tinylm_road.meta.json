@@ -1,0 +1,30 @@
+{
+  "args": {
+    "dataset": "road",
+    "epochs": 6,
+    "batch": 512,
+    "lr": 0.0003,
+    "d_model": 64,
+    "layers": 2,
+    "heads": 4,
+    "context_frames": 16,
+    "max_train_tokens": 120000000,
+    "smoke": false,
+    "seed": 42
+  },
+  "final_val_loss": 1.2359104926661986,
+  "num_params": 168832,
+  "test_attack": [
+    "correlated_signal_attack_1",
+    "fuzzing_attack_1",
+    "max_speedometer_attack_1",
+    "reverse_light_off_attack_1",
+    "reverse_light_on_attack_1"
+  ],
+  "test_ambient": [
+    "ambient_dyno_drive_basic_short",
+    "ambient_dyno_idle_radio_infotainment",
+    "ambient_highway_street_driving_diagnostics"
+  ],
+  "val_ambient": "ambient_dyno_drive_extended_long"
+}

@@ -1,0 +1,87 @@
+device=cuda  dataset=road  smoke=False
+vocab: 662 CAN IDs -> vocab_size 921
+train: 8 ambient captures, 18,964,618 frames -> 833,333 chunks (119,999,952 tokens, seq_len 144)
+model params: 168,832 (~165 KB int8)
+training: 6 epochs, 1627 steps/epoch
+  ep0 step 0/1627 loss 6.7516 lr 1.20e-05
+  ep0 step 200/1627 loss 6.3855 lr 4.11e-05
+  ep0 step 400/1627 loss 5.6175 lr 1.16e-04
+  ep0 step 600/1627 loss 4.3087 lr 2.07e-04
+  ep0 step 800/1627 loss 3.0876 lr 2.78e-04
+  ep0 step 1000/1627 loss 2.2584 lr 3.00e-04
+  ep0 step 1200/1627 loss 1.8376 lr 3.00e-04
+  ep0 step 1400/1627 loss 1.6737 lr 2.98e-04
+  ep0 step 1600/1627 loss 1.5762 lr 2.96e-04
+epoch 0: val loss 1.4657  ppl 4.33  (44s elapsed)
+  ep1 step 0/1627 loss 1.5439 lr 2.96e-04
+  ep1 step 200/1627 loss 1.5052 lr 2.93e-04
+  ep1 step 400/1627 loss 1.4597 lr 2.89e-04
+  ep1 step 600/1627 loss 1.4244 lr 2.85e-04
+  ep1 step 800/1627 loss 1.3960 lr 2.80e-04
+  ep1 step 1000/1627 loss 1.3764 lr 2.75e-04
+  ep1 step 1200/1627 loss 1.3536 lr 2.68e-04
+  ep1 step 1400/1627 loss 1.3398 lr 2.61e-04
+  ep1 step 1600/1627 loss 1.3293 lr 2.54e-04
+epoch 1: val loss 1.2962  ppl 3.66  (87s elapsed)
+  ep2 step 0/1627 loss 1.3042 lr 2.53e-04
+  ep2 step 200/1627 loss 1.3157 lr 2.45e-04
+  ep2 step 400/1627 loss 1.3046 lr 2.36e-04
+  ep2 step 600/1627 loss 1.2950 lr 2.27e-04
+  ep2 step 800/1627 loss 1.2875 lr 2.18e-04
+  ep2 step 1000/1627 loss 1.2816 lr 2.08e-04
+  ep2 step 1200/1627 loss 1.2749 lr 1.98e-04
+  ep2 step 1400/1627 loss 1.2724 lr 1.88e-04
+  ep2 step 1600/1627 loss 1.2665 lr 1.77e-04
+epoch 2: val loss 1.2591  ppl 3.52  (131s elapsed)
+  ep3 step 0/1627 loss 1.2871 lr 1.76e-04
+  ep3 step 200/1627 loss 1.2604 lr 1.65e-04
+  ep3 step 400/1627 loss 1.2579 lr 1.55e-04
+  ep3 step 600/1627 loss 1.2549 lr 1.44e-04
+  ep3 step 800/1627 loss 1.2514 lr 1.33e-04
+  ep3 step 1000/1627 loss 1.2489 lr 1.23e-04
+  ep3 step 1200/1627 loss 1.2435 lr 1.12e-04
+  ep3 step 1400/1627 loss 1.2426 lr 1.02e-04
+  ep3 step 1600/1627 loss 1.2398 lr 9.18e-05
+epoch 3: val loss 1.2424  ppl 3.46  (174s elapsed)
+  ep4 step 0/1627 loss 1.2469 lr 9.05e-05
+  ep4 step 200/1627 loss 1.2370 lr 8.08e-05
+  ep4 step 400/1627 loss 1.2383 lr 7.15e-05
+  ep4 step 600/1627 loss 1.2366 lr 6.25e-05
+  ep4 step 800/1627 loss 1.2329 lr 5.41e-05
+  ep4 step 1000/1627 loss 1.2348 lr 4.61e-05
+  ep4 step 1200/1627 loss 1.2339 lr 3.86e-05
+  ep4 step 1400/1627 loss 1.2308 lr 3.17e-05
+  ep4 step 1600/1627 loss 1.2311 lr 2.54e-05
+epoch 4: val loss 1.2361  ppl 3.44  (218s elapsed)
+  ep5 step 0/1627 loss 1.2283 lr 2.46e-05
+  ep5 step 200/1627 loss 1.2293 lr 1.91e-05
+  ep5 step 400/1627 loss 1.2303 lr 1.42e-05
+  ep5 step 600/1627 loss 1.2302 lr 9.96e-06
+  ep5 step 800/1627 loss 1.2306 lr 6.48e-06
+  ep5 step 1000/1627 loss 1.2284 lr 3.73e-06
+  ep5 step 1200/1627 loss 1.2303 lr 1.73e-06
+  ep5 step 1400/1627 loss 1.2299 lr 4.86e-07
+  ep5 step 1600/1627 loss 1.2293 lr 7.19e-09
+epoch 5: val loss 1.2359  ppl 3.44  (261s elapsed)
+saved -> /home/sudharshan-s/can-ids-esp32/models/tinylm_road.pt
+===EVAL===
+/home/sudharshan-s/can-ids-esp32/src/model/eval_lm.py:95: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(MODELS_DIR / f"tinylm_{args.dataset}.pt", map_location=dev)
+loaded TinyLM (168,832 params) on cuda
+threshold @ 99.5th ambient pct = 38.527 (val ambient FP rate 0.500%)
+  ambient_dyno_drive_basic_short                   n=1,063,624 atk=    0 AUC=nan F1=0.000 rec=0.000 fpr=0.23%
+  ambient_dyno_idle_radio_infotainment             n=1,572,318 atk=    0 AUC=nan F1=0.000 rec=0.000 fpr=0.02%
+  ambient_highway_street_driving_diagnostics       n=1,124,751 atk=    0 AUC=nan F1=0.000 rec=0.000 fpr=1.35%
+  correlated_signal_attack_1                       n= 81,262 atk= 2086 AUC=1.000 F1=0.890 rec=1.000 fpr=0.65%
+  correlated_signal_attack_1_masquerade            n= 79,176 atk= 2086 AUC=1.000 F1=0.897 rec=1.000 fpr=0.62%
+  fuzzing_attack_1                                 n= 49,342 atk=  591 AUC=1.000 F1=0.765 rec=1.000 fpr=0.75%
+  max_speedometer_attack_1                         n=213,397 atk= 2443 AUC=0.994 F1=0.105 rec=0.071 fpr=0.32%
+  max_speedometer_attack_1_masquerade              n=210,953 atk= 2443 AUC=0.991 F1=0.036 rec=0.023 fpr=0.33%
+  reverse_light_off_attack_1                       n= 67,902 atk=  672 AUC=0.947 F1=0.000 rec=0.000 fpr=0.27%
+  reverse_light_off_attack_1_masquerade            n= 67,230 atk=  672 AUC=0.949 F1=0.000 rec=0.000 fpr=0.27%
+  reverse_light_on_attack_1                        n=133,237 atk= 1992 AUC=0.964 F1=0.000 rec=0.000 fpr=0.32%
+  reverse_light_on_attack_1_masquerade             n=131,246 atk= 1992 AUC=0.963 F1=0.000 rec=0.000 fpr=0.32%
+
+OVERALL held-out: AUC=0.976 PR-AUC=0.377 F1=0.239 precision=0.186 recall=0.333 fpr=0.46%
+
+saved -> reports/metrics/tinylm_road.md + .json
