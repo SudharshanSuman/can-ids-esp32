@@ -69,7 +69,10 @@ class RuleTables:
 
 
 def fit(dataset: str, range_margin: int = 0) -> RuleTables:
-    df = load_processed(dataset)
+    # load_processed() omits `dlc`; the DLC rule needs it, so read the parquet
+    # directly with the columns this stage requires.
+    proc = REPO_ROOT / "data" / "processed" / f"{dataset}.parquet"
+    df = pd.read_parquet(proc, columns=["can_id", "dlc", "capture", *BYTE_COLS])
     # learn ONLY from ambient captures not reserved for test -> honest tables
     df = df[df["capture"].apply(is_ambient) & ~df["capture"].isin(TEST_AMBIENT)]
     t = RuleTables()

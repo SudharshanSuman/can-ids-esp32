@@ -1,0 +1,114 @@
+device=cuda  dataset=road  smoke=False
+vocab: 662 CAN IDs -> vocab_size 921
+train: 8 ambient captures, 18,964,618 frames -> 1,666,666 chunks (119,999,952 tokens, seq_len 72)
+model params: 214,208 (~209 KB int8)
+training: 6 epochs, 3255 steps/epoch
+  ep0 step 0/3255 loss 6.8436 lr 1.20e-05
+  ep0 step 200/3255 loss 6.4019 lr 1.95e-05
+  ep0 step 400/3255 loss 5.9652 lr 4.10e-05
+  ep0 step 600/3255 loss 5.3518 lr 7.43e-05
+  ep0 step 800/3255 loss 4.5725 lr 1.16e-04
+  ep0 step 1000/3255 loss 3.6428 lr 1.62e-04
+  ep0 step 1200/3255 loss 2.7730 lr 2.07e-04
+  ep0 step 1400/3255 loss 2.1041 lr 2.47e-04
+  ep0 step 1600/3255 loss 1.7723 lr 2.78e-04
+  ep0 step 1800/3255 loss 1.6104 lr 2.96e-04
+  ep0 step 2000/3255 loss 1.5224 lr 3.00e-04
+  ep0 step 2200/3255 loss 1.4653 lr 3.00e-04
+  ep0 step 2400/3255 loss 1.4253 lr 3.00e-04
+  ep0 step 2600/3255 loss 1.3938 lr 2.99e-04
+  ep0 step 2800/3255 loss 1.3684 lr 2.98e-04
+  ep0 step 3000/3255 loss 1.3474 lr 2.97e-04
+  ep0 step 3200/3255 loss 1.3274 lr 2.96e-04
+epoch 0: val loss 1.3128  ppl 3.72  (50s elapsed)
+  ep1 step 0/3255 loss 1.3518 lr 2.96e-04
+  ep1 step 200/3255 loss 1.3084 lr 2.95e-04
+  ep1 step 400/3255 loss 1.2953 lr 2.93e-04
+  ep1 step 600/3255 loss 1.2849 lr 2.91e-04
+  ep1 step 800/3255 loss 1.2744 lr 2.90e-04
+  ep1 step 1000/3255 loss 1.2674 lr 2.87e-04
+  ep1 step 1200/3255 loss 1.2580 lr 2.85e-04
+  ep1 step 1400/3255 loss 1.2503 lr 2.83e-04
+  ep1 step 1600/3255 loss 1.2450 lr 2.80e-04
+  ep1 step 1800/3255 loss 1.2388 lr 2.78e-04
+  ep1 step 2000/3255 loss 1.2356 lr 2.75e-04
+  ep1 step 2200/3255 loss 1.2307 lr 2.72e-04
+  ep1 step 2400/3255 loss 1.2233 lr 2.68e-04
+  ep1 step 2600/3255 loss 1.2150 lr 2.65e-04
+  ep1 step 2800/3255 loss 1.2143 lr 2.61e-04
+  ep1 step 3000/3255 loss 1.2100 lr 2.58e-04
+  ep1 step 3200/3255 loss 1.2048 lr 2.54e-04
+epoch 1: val loss 1.2319  ppl 3.43  (99s elapsed)
+  ep2 step 0/3255 loss 1.1800 lr 2.53e-04
+  ep2 step 200/3255 loss 1.1998 lr 2.49e-04
+  ep2 step 400/3255 loss 1.1999 lr 2.45e-04
+  ep2 step 600/3255 loss 1.1961 lr 2.41e-04
+  ep2 step 800/3255 loss 1.1914 lr 2.36e-04
+  ep2 step 1000/3255 loss 1.1888 lr 2.32e-04
+  ep2 step 1200/3255 loss 1.1896 lr 2.27e-04
+  ep2 step 1400/3255 loss 1.1847 lr 2.23e-04
+  ep2 step 1600/3255 loss 1.1812 lr 2.18e-04
+  ep2 step 1800/3255 loss 1.1795 lr 2.13e-04
+  ep2 step 2000/3255 loss 1.1791 lr 2.08e-04
+  ep2 step 2200/3255 loss 1.1785 lr 2.03e-04
+  ep2 step 2400/3255 loss 1.1742 lr 1.98e-04
+  ep2 step 2600/3255 loss 1.1709 lr 1.93e-04
+  ep2 step 2800/3255 loss 1.1708 lr 1.88e-04
+  ep2 step 3000/3255 loss 1.1690 lr 1.83e-04
+  ep2 step 3200/3255 loss 1.1684 lr 1.77e-04
+epoch 2: val loss 1.2150  ppl 3.37  (148s elapsed)
+  ep3 step 0/3255 loss 1.1716 lr 1.76e-04
+  ep3 step 200/3255 loss 1.1668 lr 1.71e-04
+  ep3 step 400/3255 loss 1.1660 lr 1.65e-04
+  ep3 step 600/3255 loss 1.1665 lr 1.60e-04
+  ep3 step 800/3255 loss 1.1634 lr 1.55e-04
+  ep3 step 1000/3255 loss 1.1636 lr 1.49e-04
+  ep3 step 1200/3255 loss 1.1606 lr 1.44e-04
+  ep3 step 1400/3255 loss 1.1596 lr 1.39e-04
+  ep3 step 1600/3255 loss 1.1602 lr 1.33e-04
+  ep3 step 1800/3255 loss 1.1588 lr 1.28e-04
+  ep3 step 2000/3255 loss 1.1594 lr 1.23e-04
+  ep3 step 2200/3255 loss 1.1562 lr 1.17e-04
+  ep3 step 2400/3255 loss 1.1560 lr 1.12e-04
+  ep3 step 2600/3255 loss 1.1561 lr 1.07e-04
+  ep3 step 2800/3255 loss 1.1535 lr 1.02e-04
+  ep3 step 3000/3255 loss 1.1535 lr 9.69e-05
+  ep3 step 3200/3255 loss 1.1493 lr 9.19e-05
+epoch 3: val loss 1.2087  ppl 3.35  (198s elapsed)
+  ep4 step 0/3255 loss 1.1633 lr 9.05e-05
+  ep4 step 200/3255 loss 1.1510 lr 8.57e-05
+  ep4 step 400/3255 loss 1.1531 lr 8.09e-05
+  ep4 step 600/3255 loss 1.1515 lr 7.61e-05
+  ep4 step 800/3255 loss 1.1476 lr 7.15e-05
+  ep4 step 1000/3255 loss 1.1529 lr 6.70e-05
+  ep4 step 1200/3255 loss 1.1505 lr 6.26e-05
+  ep4 step 1400/3255 loss 1.1499 lr 5.83e-05
+  ep4 step 1600/3255 loss 1.1504 lr 5.41e-05
+  ep4 step 1800/3255 loss 1.1494 lr 5.00e-05
+  ep4 step 2000/3255 loss 1.1492 lr 4.61e-05
+  ep4 step 2200/3255 loss 1.1491 lr 4.23e-05
+  ep4 step 2400/3255 loss 1.1451 lr 3.86e-05
+  ep4 step 2600/3255 loss 1.1475 lr 3.51e-05
+  ep4 step 2800/3255 loss 1.1464 lr 3.18e-05
+  ep4 step 3000/3255 loss 1.1482 lr 2.85e-05
+  ep4 step 3200/3255 loss 1.1455 lr 2.55e-05
+epoch 4: val loss 1.2043  ppl 3.33  (248s elapsed)
+  ep5 step 0/3255 loss 1.1519 lr 2.46e-05
+  ep5 step 200/3255 loss 1.1467 lr 2.18e-05
+  ep5 step 400/3255 loss 1.1476 lr 1.91e-05
+  ep5 step 600/3255 loss 1.1455 lr 1.66e-05
+  ep5 step 800/3255 loss 1.1468 lr 1.42e-05
+  ep5 step 1000/3255 loss 1.1444 lr 1.20e-05
+  ep5 step 1200/3255 loss 1.1424 lr 9.99e-06
+  ep5 step 1400/3255 loss 1.1481 lr 8.15e-06
+  ep5 step 1600/3255 loss 1.1450 lr 6.50e-06
+  ep5 step 1800/3255 loss 1.1464 lr 5.03e-06
+  ep5 step 2000/3255 loss 1.1441 lr 3.75e-06
+  ep5 step 2200/3255 loss 1.1453 lr 2.65e-06
+  ep5 step 2400/3255 loss 1.1468 lr 1.74e-06
+  ep5 step 2600/3255 loss 1.1464 lr 1.02e-06
+  ep5 step 2800/3255 loss 1.1458 lr 4.93e-07
+  ep5 step 3000/3255 loss 1.1453 lr 1.55e-07
+  ep5 step 3200/3255 loss 1.1466 lr 7.93e-09
+epoch 5: val loss 1.2046  ppl 3.34  (297s elapsed)
+saved -> /home/sudharshan-s/can-ids-esp32/models/tinylm_road.pt
