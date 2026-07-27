@@ -1,0 +1,14 @@
+// Copy this file to config.h (git-ignored) and fill in your details.
+#pragma once
+
+#define WIFI_SSID     "your-wifi-name"
+#define WIFI_PASSWORD "your-wifi-password"
+
+// The PC running src/model/live_server.py. Find it with `hostname -I` on Linux.
+#define SERVER_HOST "192.168.1.100"
+#define SERVER_PORT 8765
+
+// 1 = MCP2515 loops its own TX back to its own RX (no bus/second node needed —
+//     use this until a real CAN bus with another node is available).
+// 0 = normal mode, listening to a real physical bus.
+#define MCP2515_LOOPBACK 1

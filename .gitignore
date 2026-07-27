@@ -19,5 +19,5 @@ reports/metrics/*_crash_backup.csv
 models/*.joblib
 
 # PlatformIO
-firmware/esp32/.pio/
-firmware/esp32/.vscode/
+firmware/*/.pio/
+firmware/*/.vscode/

@@ -37,7 +37,7 @@ sys.path.insert(0, str(REPO_ROOT / "src" / "model"))
 from candata import load_processed, BYTE_COLS               # noqa: E402
 from train_lm import TEST_ATTACK, TEST_AMBIENT, is_ambient  # noqa: E402
 
-FW_INC = REPO_ROOT / "firmware" / "esp32" / "include"
+FW_INC = REPO_ROOT / "firmware" / "common" / "include"   # shared: esp32 + esp8266_bridge
 MODELS_DIR = REPO_ROOT / "models"
 
 # reject reasons (kept as small ints for the firmware's "why" tag)

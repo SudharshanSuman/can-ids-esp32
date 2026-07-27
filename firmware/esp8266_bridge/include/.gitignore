@@ -1,0 +1,4 @@
+# your real WiFi credentials — never commit
+config.h
+# generated, shared with esp32 — regenerate via src/filter/rules.py
+rule_tables.h
