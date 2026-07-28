@@ -60,7 +60,8 @@ def emit_array(name: str, arr: np.ndarray, ctype: str, out: list[str]) -> None:
     out.append(f"static const {ctype} {name}[{flat.size}] = {{")
     line = "  "
     for i, v in enumerate(flat):
-        tok = f"{int(v)}," if ctype.startswith("int") else f"{float(v):.7g}f,"
+        is_int_type = "int" in ctype                    # matches int8_t AND uint16_t etc.
+        tok = f"{int(v)}," if is_int_type else f"{float(v):.7g}f,"
         if len(line) + len(tok) > 96:
             out.append(line); line = "  "
         line += tok
