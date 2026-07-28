@@ -23,7 +23,7 @@
 #include "tinylm_model.h"     // TLM_SEQ_LEN, TLM_FRAME_LEN
 #include "rule_tables.h"      // RULE_TABLE, RULE_N_IDS, RULE_RATE_SLACK
 
-#define USE_MCP2515 0         // set to 1 when the external-bus module is wired
+#define USE_MCP2515 1         // set to 1 when the external-bus module is wired
 #if USE_MCP2515
 #include <mcp2515.h>          // autowp/mcp2515 (SPI); add to lib_deps
 static MCP2515 mcp(5);        // CS pin
