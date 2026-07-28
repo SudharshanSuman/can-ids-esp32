@@ -4,6 +4,22 @@ Inline CAN firewall: stage-1 rule filter + stage-2 int8 TinyLM sitting between t
 OBD-II/external bus and the ECU bus. **Bench prototype — not vehicle-ready** (see
 [Safety](#safety)).
 
+## Status (validated 2026-07-28, real ESP32 hardware)
+
+- ✅ Compiles and flashes cleanly (RAM 30.9% / 101 KB of 320 KB, flash 17.6%).
+  This was the *first* real build — it surfaced and fixed 3 real bugs: an
+  exporter type-check bug that produced invalid C float literals, an enum name
+  (`OK`) colliding with an ESP-IDF global symbol, and a stale rejected
+  calibration profile that had silently overwritten the validated one (see git
+  history for `f5a2cb2`).
+- ✅ **TinyLM inference confirmed running natively on-chip** (not a PC): a real
+  ROAD frame scores `nll=20.0 <= thr=33.2` → `FWD`; a tampered payload on the
+  same ID → `DROP rule=3` (rule filter catches it before the LM even runs).
+- ⚠️ MCP2515 not wired yet (`MCP2515: not responding (check SPI wiring)`,
+  handled gracefully — no crash). See pin table below.
+- ⏳ SN65HVD230 (ECU-side transceiver) on order — until it arrives, use the two
+  test modes below (§5) to validate everything else.
+
 ```
 src/main.cpp          gateway loop: RX -> rule check -> TinyLM -> forward/drop
 src/tinylm_infer.*    int8 transformer forward pass (mirrors src/model/tinylm.py)
@@ -69,11 +85,14 @@ python src/export/export_int8.py  --dataset road   # -> include/tinylm_model.h, 
 pip install platformio            # once
 cd firmware/esp32
 pio run                           # compile
-pio run -t upload                 # flash over USB (auto-detects the port)
-pio device monitor -b 115200      # watch DROP / forward decisions
+pio run -t upload --upload-port /dev/ttyUSB0   # flash (adjust port if needed)
+pio device monitor -b 115200      # watch DROP / FWD decisions
 ```
 (Arduino IDE alternative: board "ESP32 Dev Module", select the port, Upload.
-Under the hood upload is `esptool.py write_flash`.)
+Under the hood upload is `esptool.py write_flash`. If `pio device monitor`
+errors under a non-interactive/background shell, use raw `pyserial` with an
+explicit `timeout` and an RTS pulse to force a reset — see git history for a
+working example script.)
 
 ## 4. Parity check (do this before trusting the firmware)
 
@@ -83,23 +102,41 @@ int8 quantization + hand-written C math must agree with the Python model:
    They should match within ~1–2 % (quantization). A large gap = a layout/scale
    bug in `tinylm_infer.cpp`, not a hardware problem.
 
-## 5. Test it — bench mode (no MCP2515 needed yet)
+## 5. Test it — before the SN65HVD230 arrives (no transceiver needed)
 
-With `USE_MCP2515 0` (default), the firewall reads frames from USB serial as
-`ID dlc b0 b1 … b7` hex lines, so you can replay ROAD frames from a PC with no CAN
-hardware. Open the serial monitor and send:
+`main.cpp` has two test-mode flags, **both on by default** right now:
 
-```
-0D6 8 00 11 22 33 44 55 66 77      # a normal-looking frame -> forwarded
-7FF 8 FF FF FF FF FF FF FF FF      # unknown id -> DROP rule=1
+```c
+#define MCP2515_TEST_LOOPBACK 1   // MCP2515 echoes its own TX to its own RX
+#define TWAI_SELF_TEST 1          // TWAI in NO_ACK mode — no transceiver required
 ```
 
-Expected output lines: `DROP rule=<n> id=…`, `DROP lm nll=…>thr=… id=…`, or silent
-forward. To replay a whole capture, script a serial writer that streams the frames
-of a ROAD `.log` at their timestamps.
+Inject test frames over USB serial as `ID dlc b0 b1 … b7` hex lines — with
+`USE_MCP2515=1` and the MCP2515 wired (SPI side only, see pin table above), a
+serial-injected line is sent as a real CAN TX through the actual chip, which
+loops it back to its own RX — exercising the real SPI hardware, not just the
+software logic:
 
-### Full two-bus test (once the MCP2515 arrives)
-1. Set `USE_MCP2515 1`, uncomment the `lib_deps` in `platformio.ini`, rebuild/flash.
+```
+0BA 8 06 98 1E 44 10 00 0C 90      # a real ambient frame -> FWD nll=..<=thr=..
+0BA 8 FF FF FF FF FF FF FF FF      # same id, tampered payload -> DROP rule=3
+```
+
+If the MCP2515 isn't wired/responding yet, the firmware falls back to calling
+the decision logic directly on the injected frame (same test, just without
+exercising the SPI chip) — so you can test the rule filter + TinyLM with
+*just* the bare ESP32.
+
+For `TWAI_SELF_TEST`, add a plain jumper wire from **GPIO21 to GPIO22**
+(TX→RX) to additionally validate the real `ecu_send()`/`twai_transmit()`
+forwarding path with no transceiver at all.
+
+**Once the SN65HVD230 arrives**, wire it per the pin table above, set both
+`MCP2515_TEST_LOOPBACK` and `TWAI_SELF_TEST` to `0` in `main.cpp`, rebuild and
+reflash — this switches from loopback self-tests to the real two-bus gateway.
+
+### Full two-bus test (once the transceiver is wired and test modes are off)
+1. Confirm both flags are `0`, rebuild, reflash.
 2. On the external bus, replay a labelled ROAD capture with `can-utils`:
    `canplayer -I attacks/fuzzing_attack_1.log can0=can0` from a USB-CAN adapter.
 3. Log what reaches the ECU bus and compare against the capture's ground-truth
