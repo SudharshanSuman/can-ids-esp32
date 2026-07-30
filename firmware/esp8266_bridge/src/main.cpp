@@ -38,7 +38,8 @@
 // on your board (etched "8.000" or "16.000") and fix this if it says 16.
 #define MCP_OSC_FREQ MCP_8MHZ
 
-static MCP2515 mcp2515(MCP_CS_PIN);
+static MCP2515 *mcp2515p = nullptr;   // constructed in setup(), not globally
+#define mcp2515 (*mcp2515p)
 static WiFiClient pc;
 static float last_ts[RULE_N_IDS];
 static bool mcp_ok = false;   // set in setup(); guards all mcp2515 calls in loop()
@@ -113,7 +114,30 @@ void setup() {
   // we must NOT hang/crash — the rule filter + WiFi bridge should be fully
   // testable via serial injection alone. Every call's return code is checked;
   // any failure disables CAN polling but the rest of the firmware runs.
+  //
+  // Constructed HERE (not as a global object): the MCP2515 constructor calls
+  // SPI.begin() internally, and a file-scope `static MCP2515 mcp2515(...)`
+  // would run that during C++ static initialization, before the Arduino
+  // runtime has finished booting the chip — this was a confirmed root cause
+  // of "not responding" on the ESP32 build of this same firewall.
+  mcp2515p = new MCP2515(MCP_CS_PIN);
   SPI.begin();
+
+  // Raw diagnostic: read CANSTAT (0x0E) directly, bypassing the library, so a
+  // real wiring/power fault is distinguishable from a library-level issue.
+  // Right after power-on the chip is always in Configuration mode, so a
+  // correctly wired+powered chip reads back 0x80 here.
+  pinMode(MCP_CS_PIN, OUTPUT); digitalWrite(MCP_CS_PIN, HIGH);
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(MCP_CS_PIN, LOW);
+  SPI.transfer(0x03);            // READ instruction
+  SPI.transfer(0x0E);            // CANSTAT address
+  uint8_t canstat_probe = SPI.transfer(0x00);
+  digitalWrite(MCP_CS_PIN, HIGH);
+  SPI.endTransaction();
+  Serial.printf("raw CANSTAT probe = 0x%02X (0x80 = wiring/power OK, 0x00/0xFF "
+               "= MISO stuck low/high -> check wiring/power)\n", canstat_probe);
+
   mcp_ok = (mcp2515.reset() == MCP2515::ERROR_OK) &&
            (mcp2515.setBitrate(CAN_500KBPS, MCP_OSC_FREQ) == MCP2515::ERROR_OK);
   if (mcp_ok) {

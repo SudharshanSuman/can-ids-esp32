@@ -40,8 +40,9 @@
 
 #define USE_MCP2515 1         // set to 1 when the external-bus module is wired
 #if USE_MCP2515
+#include <SPI.h>
 #include <mcp2515.h>          // autowp/mcp2515 (SPI); add to lib_deps
-static MCP2515 mcp(5);        // CS pin
+static MCP2515 *mcp = nullptr;  // constructed in setup(), NOT globally (see comment above)
 static bool mcp_ok = false;   // set in setup(); guards mcp calls in loop()
 #endif
 
@@ -129,14 +130,39 @@ void setup() {
   twai_start();
 
 #if USE_MCP2515
-  mcp_ok = (mcp.reset() == MCP2515::ERROR_OK) &&
-          (mcp.setBitrate(CAN_500KBPS, MCP_8MHZ) == MCP2515::ERROR_OK);
+  // Construct HERE, inside setup() -- NOT as a global object. The MCP2515
+  // constructor calls SPI.begin() internally; a `static MCP2515 mcp(5);` at
+  // file scope would run that during C++ static initialization, BEFORE the
+  // ESP32 Arduino runtime finishes booting the chip (clocks/GPIO matrix) --
+  // a well-known ESP32 pitfall where early hardware access silently doesn't
+  // work, indistinguishable from a real wiring fault. This was the actual
+  // root cause of "MCP2515 not responding" with objectively correct wiring.
+  mcp = new MCP2515(5);
+  SPI.begin();          // VSPI defaults: SCK=18, MISO=19, MOSI=23 (CS is separate: GPIO5)
+
+  // Raw diagnostic: read CANSTAT (0x0E) directly, bypassing the library, to
+  // tell a real wiring fault apart from a library-level issue. Right after
+  // power-on the chip is always in Configuration mode, so a correctly wired
+  // chip reads back 0x80 here BEFORE any reset()/setMode() calls.
+  pinMode(5, OUTPUT); digitalWrite(5, HIGH);
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(5, LOW);
+  SPI.transfer(0x03);            // READ instruction
+  SPI.transfer(0x0E);            // CANSTAT address
+  uint8_t canstat_probe = SPI.transfer(0x00);
+  digitalWrite(5, HIGH);
+  SPI.endTransaction();
+  Serial.printf("raw CANSTAT probe = 0x%02X (0x80 = wiring OK, 0x00/0xFF = "
+               "MISO stuck low/high -> check wiring/power)\n", canstat_probe);
+
+  mcp_ok = (mcp->reset() == MCP2515::ERROR_OK) &&
+          (mcp->setBitrate(CAN_500KBPS, MCP_8MHZ) == MCP2515::ERROR_OK);
 #if MCP2515_TEST_LOOPBACK
-  if (mcp_ok) mcp_ok = (mcp.setLoopbackMode() == MCP2515::ERROR_OK);
+  if (mcp_ok) mcp_ok = (mcp->setLoopbackMode() == MCP2515::ERROR_OK);
   Serial.println(mcp_ok ? "MCP2515: LOOPBACK test mode OK (no CAN bus needed)"
                         : "MCP2515: not responding (check SPI wiring)");
 #else
-  if (mcp_ok) mcp_ok = (mcp.setNormalMode() == MCP2515::ERROR_OK);
+  if (mcp_ok) mcp_ok = (mcp->setNormalMode() == MCP2515::ERROR_OK);
   Serial.println(mcp_ok ? "MCP2515: NORMAL mode OK"
                         : "MCP2515: not responding (check SPI wiring)");
 #endif
@@ -148,7 +174,7 @@ void loop() {
 #if USE_MCP2515
   if (mcp_ok) {
     struct can_frame fr;
-    if (mcp.readMessage(&fr) == MCP2515::ERROR_OK)
+    if (mcp->readMessage(&fr) == MCP2515::ERROR_OK)
       handle_frame(fr.can_id, fr.can_dlc, fr.data, millis() / 1000.0f);
   }
 #endif
@@ -173,7 +199,7 @@ void loop() {
           struct can_frame tx = {};
           tx.can_id = id; tx.can_dlc = dlc;
           memcpy(tx.data, p, 8);
-          mcp.sendMessage(&tx);            // -> loopback RX handled above
+          mcp->sendMessage(&tx);            // -> loopback RX handled above
         } else {
           handle_frame((uint16_t)id, (uint8_t)dlc, p, millis() / 1000.0f);
         }
