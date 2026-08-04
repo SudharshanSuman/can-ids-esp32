@@ -114,6 +114,27 @@ void setup() {
   for (int i = 0; i < RULE_N_IDS; i++) last_ts[i] = 0.0f;
   for (int i = 0; i < TLM_SEQ_LEN; i++) window[i] = 0;   // PAD
 
+#if TWAI_SELF_TEST
+  // Raw transceiver probe: toggle TXD (GPIO21) directly as plain GPIO and read
+  // RXD (GPIO22) directly, entirely bypassing the TWAI peripheral/CAN protocol
+  // (bit timing, arbitration, ACK, bus-off, etc.). This only tests whether the
+  // SN65HVD230 relays a digital level from D to R at all -- same "go to the
+  // lowest level" approach that found the real MCP2515 issue earlier. Must run
+  // BEFORE twai_driver_install() below takes ownership of these pins.
+  pinMode(21, OUTPUT);
+  pinMode(22, INPUT);
+  Serial.println("Raw transceiver probe: toggling TXD(GPIO21), reading RXD(GPIO22)");
+  for (int i = 0; i < 5; i++) {
+    digitalWrite(21, LOW);  delayMicroseconds(100);
+    int rx_low = digitalRead(22);
+    digitalWrite(21, HIGH); delayMicroseconds(100);
+    int rx_high = digitalRead(22);
+    Serial.printf("  TXD=LOW -> RXD=%d   TXD=HIGH -> RXD=%d  (want 0 then 1)\n",
+                 rx_low, rx_high);
+  }
+  digitalWrite(21, HIGH);   // leave idle/recessive before TWAI takes over
+#endif
+
   // ECU-side TWAI (GPIO 21 TX / 22 RX here — match your transceiver wiring)
 #if TWAI_SELF_TEST
   Serial.println("TWAI_SELF_TEST=1 -> jumper GPIO21(TX) to GPIO22(RX) directly; "
@@ -170,7 +191,57 @@ void setup() {
   Serial.println("TinyLM-Guard ready. Inject test frames: ID dlc b0..b7 (hex)");
 }
 
+#if TWAI_SELF_TEST
+// Sends a test frame every 1s and checks whether it's received back. With a
+// real SN65HVD230 wired (no GPIO jumper), a single powered transceiver on an
+// otherwise-quiet bus naturally reflects its own driven bus state back to its
+// own RX pin -- so a PASS here means the frame genuinely round-tripped through
+// the transceiver's analog electronics (CANH/CANL), not just ESP32 GPIO wires.
+// TWAI_MODE_NO_ACK (already set) is what allows this to succeed with no other
+// node present to supply the CAN protocol's ACK bit.
+static void twai_echo_test() {
+  static unsigned long last = 0;
+  if (millis() - last < 1000) return;
+  last = millis();
+
+  // Auto-recover from bus-off (e.g. from an unterminated CANH/CANL during a
+  // single-node self-test) so repeated test cycles don't need a manual reset.
+  twai_status_info_t st;
+  if (twai_get_status_info(&st) == ESP_OK && st.state == TWAI_STATE_BUS_OFF) {
+    Serial.println("TWAI: BUS-OFF detected -- initiating recovery "
+                   "(check CANH/CANL termination: needs a 120ohm resistor "
+                   "across them for a single-node self-test)");
+    twai_initiate_recovery();
+    delay(200);
+    twai_start();
+    return;
+  }
+
+  twai_message_t tx = {};
+  tx.identifier = 0x123; tx.data_length_code = 2;
+  tx.data[0] = 0xAA; tx.data[1] = 0x55;
+  esp_err_t tx_err = twai_transmit(&tx, pdMS_TO_TICKS(20));
+
+  twai_message_t rx;
+  esp_err_t rx_err = twai_receive(&rx, pdMS_TO_TICKS(100));
+
+  if (tx_err == ESP_OK && rx_err == ESP_OK &&
+      rx.identifier == tx.identifier && rx.data[0] == tx.data[0] &&
+      rx.data[1] == tx.data[1]) {
+    Serial.printf("TWAI self-test: PASS -- echoed id=0x%03X data=%02X %02X "
+                 "(signal transferred through the transceiver)\n",
+                 rx.identifier, rx.data[0], rx.data[1]);
+  } else {
+    Serial.printf("TWAI self-test: FAIL tx_err=%d rx_err=%d (no echo -- "
+                 "check SN65HVD230 wiring/power)\n", tx_err, rx_err);
+  }
+}
+#endif
+
 void loop() {
+#if TWAI_SELF_TEST
+  twai_echo_test();
+#endif
 #if USE_MCP2515
   if (mcp_ok) {
     struct can_frame fr;
