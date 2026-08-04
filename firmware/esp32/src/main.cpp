@@ -145,6 +145,10 @@ void setup() {
   twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT(
       GPIO_NUM_21, GPIO_NUM_22, TWAI_MODE_NORMAL);
 #endif
+  // 25K was tried during self-test diagnosis to rule out a speed/signal-
+  // integrity cause for twai_echo_test's failure -- no change at 25K, so
+  // that wasn't it (see docs/ARCHITECTURE.md or git history for the full
+  // diagnosis). Reverted to 500K to match a real vehicle bus.
   twai_timing_config_t tcfg = TWAI_TIMING_CONFIG_500KBITS();
   twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
   twai_driver_install(&g, &tcfg, &f);
