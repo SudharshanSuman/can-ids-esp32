@@ -38,7 +38,7 @@
 #include "tinylm_model.h"     // TLM_SEQ_LEN, TLM_FRAME_LEN
 #include "rule_tables.h"      // RULE_TABLE, RULE_N_IDS, RULE_RATE_SLACK
 
-#define USE_MCP2515 1         // set to 1 when the external-bus module is wired
+#define USE_MCP2515 0         // set to 1 when the external-bus module is wired
 #if USE_MCP2515
 #include <SPI.h>
 #include <mcp2515.h>          // autowp/mcp2515 (SPI); add to lib_deps
@@ -97,16 +97,20 @@ static void handle_frame(uint16_t id, uint8_t dlc, const uint8_t *p, float ts) {
   if (r != RULE_OK) { Serial.printf("DROP rule=%d id=0x%03X\n", r, id); return; }
 
   ring_push_frame(id, p);
+  unsigned long t0 = micros();
   float nll = tlm_frame_nll(window);
+  unsigned long infer_us = micros() - t0;      // real on-device inference cost
   float thr = tlm_threshold_for(id);
   if (nll > thr) {
-    Serial.printf("DROP lm nll=%.1f>thr=%.1f id=0x%03X\n", nll, thr, id);
+    Serial.printf("DROP lm nll=%.1f>thr=%.1f id=0x%03X (%lu us)\n",
+                 nll, thr, id, infer_us);
     return;
   }
   if (ecu_send(id, dlc, p))
-    Serial.printf("FWD nll=%.1f<=thr=%.1f id=0x%03X\n", nll, thr, id);
+    Serial.printf("FWD nll=%.1f<=thr=%.1f id=0x%03X (%lu us)\n",
+                 nll, thr, id, infer_us);
   else
-    Serial.printf("WARN ecu tx fail id=0x%03X\n", id);
+    Serial.printf("WARN ecu tx fail id=0x%03X (%lu us)\n", id, infer_us);
 }
 
 void setup() {
