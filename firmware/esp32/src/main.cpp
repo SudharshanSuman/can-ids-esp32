@@ -38,7 +38,18 @@
 #include "tinylm_model.h"     // TLM_SEQ_LEN, TLM_FRAME_LEN
 #include "rule_tables.h"      // RULE_TABLE, RULE_N_IDS, RULE_RATE_SLACK
 
-#define USE_MCP2515 0         // set to 1 when the external-bus module is wired
+#define USE_MCP2515 1         // set to 1 when the external-bus module is wired
+
+// SPI clock for the MCP2515 link. The library default is 10 MHz, which a
+// BSS138 MOSFET level shifter CANNOT do: it pulls low hard through the FET but
+// rising edges depend on a weak ~10k pull-up charging line capacitance, so
+// those boards are good for roughly 100-400 kHz (they're built for I2C). Too
+// fast = no clean rising edge = "not responding" even with perfect wiring.
+// 400 kHz is a safe starting point through a shifter; raise it later (or go
+// back to the 10 MHz default) if the MCP2515 is ever driven directly by a
+// 5V-logic host without a shifter in between.
+#define MCP_SPI_CLOCK 400000UL
+
 #if USE_MCP2515
 #include <SPI.h>
 #include <mcp2515.h>          // autowp/mcp2515 (SPI); add to lib_deps
@@ -166,7 +177,7 @@ void setup() {
   // a well-known ESP32 pitfall where early hardware access silently doesn't
   // work, indistinguishable from a real wiring fault. This was the actual
   // root cause of "MCP2515 not responding" with objectively correct wiring.
-  mcp = new MCP2515(5);
+  mcp = new MCP2515(5, MCP_SPI_CLOCK);   // slow clock: see MCP_SPI_CLOCK note
   SPI.begin();          // VSPI defaults: SCK=18, MISO=19, MOSI=23 (CS is separate: GPIO5)
 
   // Raw diagnostic: read CANSTAT (0x0E) directly, bypassing the library, to
@@ -174,7 +185,13 @@ void setup() {
   // power-on the chip is always in Configuration mode, so a correctly wired
   // chip reads back 0x80 here BEFORE any reset()/setMode() calls.
   pinMode(5, OUTPUT); digitalWrite(5, HIGH);
-  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(MCP_SPI_CLOCK, MSBFIRST, SPI_MODE0));
+  digitalWrite(5, LOW);
+  SPI.transfer(0xC0);            // RESET instruction first -- the chip is not
+  digitalWrite(5, HIGH);         // guaranteed to answer reliably before this
+  SPI.endTransaction();
+  delay(20);                     // settle (datasheet reset delay)
+  SPI.beginTransaction(SPISettings(MCP_SPI_CLOCK, MSBFIRST, SPI_MODE0));
   digitalWrite(5, LOW);
   SPI.transfer(0x03);            // READ instruction
   SPI.transfer(0x0E);            // CANSTAT address
