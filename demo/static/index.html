@@ -218,8 +218,8 @@ fetch('/api/status').then(r=>r.json()).then(s=>{
   // Be explicit about what the latency number means: on-device time only counts
   // when the board is actually running it. In simulation it is PyTorch-on-PC time.
   $('k-lat').textContent = hw ? 'Avg inference (on ESP32)'
-                              : 'Avg inference (PyTorch, not device)';
-  if(!hw) $('k-lat').title = 'Measured on-device figure is 26 ms; this tile shows PC time.';
+                              : 'Avg inference (laptop, not device)';
+  if(!hw) $('k-lat').title = 'Measured on-device figure is 26 ms; this tile shows laptop time.';
   $('thr').value = s.threshold; $('thrv').textContent = s.threshold.toFixed(1);
   if(!s.rule_toggle){            // firmware has rules compiled in
     $('rules').disabled = true; $('lbl-rules').classList.add('off');

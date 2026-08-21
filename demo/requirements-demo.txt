@@ -1,0 +1,3 @@
+# Minimal: everything the portable demo needs. No PyTorch, no CUDA.
+numpy>=1.26
+pyserial>=3.5
