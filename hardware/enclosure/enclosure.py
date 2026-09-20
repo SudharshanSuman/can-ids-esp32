@@ -30,17 +30,21 @@ from trimesh.creation import box as _box
 # --------------------------------------------------------------------------
 WALL = 2.4          # side wall thickness
 FLOOR = 2.4         # floor thickness
-INNER_H = 30.0      # cavity height above the floor (room for jumper wires)
+INNER_H = 46.0      # cavity height above the floor. Raised from 30mm -- the
+                    # original height only budgeted for bare header pins, not
+                    # a jumper-wire bundle under the lid.
 
 PCB_T = 1.6         # PCB thickness
-UNDER = 7.9         # clearance under each PCB for soldered header pins
+UNDER = 7.9         # default clearance under a PCB, for soldered header pins.
+                    # The ESP32 uses a much deeper value -- see BOARDS below.
 LIP = 2.5           # height of the retaining lip above the PCB
 RIM = 2.5           # platform wall thickness around each pocket
 FIT = 0.6           # X/Y clearance so the PCB actually drops in (print tolerance)
 LEDGE = 3.0         # width of the ledge the PCB rests on
 
-PLAT_H = UNDER + PCB_T + LIP        # total platform height
 POCKET_D = PCB_T + LIP              # how deep the pocket is cut from the top
+                                    # (same for every board -- only the void
+                                    # depth below varies per board)
 
 LID_T = 3.0         # lid plate thickness
 LID_LIP = 3.0       # depth of the lid's nesting rim
@@ -51,19 +55,28 @@ BOSS_R = 3.2        # screw boss outer radius
 BOSS_PILOT = 1.35   # pilot hole radius -- M3 self-tapping
 LID_HOLE = 1.7      # lid clearance hole radius for M3
 
-USB_W, USB_H = 14.0, 12.0   # micro-USB opening. Generous on purpose: the plug's
-                            # overmould has to clear the wall AND the ~10 mm of
-                            # air between the wall and the ESP32's edge.
-CAN_NOTCH_W = 14.0          # width of each open-top CAN harness notch
+CABLE_TUNNEL_W = 20.0    # width of the power-cable pass-through (see below)
+CAN_NOTCH_W = 14.0       # width of each open-top CAN harness notch
 
 # Board footprints and where their PCB's min corner sits in inner coordinates.
-# w = size along X, l = size along Y.
+# w = size along X, l = size along Y. "under" overrides the default UNDER
+# clearance for that one board.
+#
+# The ESP32 is mounted flipped (component/header side down) so its jumper
+# wires run into the floor-side void instead of standing up into the lid --
+# that void has to be deep enough for header pins PLUS jumper-wire connector
+# housings PLUS some slack, not just bare pins, hence the much larger value.
 BOARDS = {
-    "esp32":   dict(w=28.5, l=51.5, x=9.0,  y=10.0),
+    "esp32":   dict(w=28.5, l=51.5, x=9.0,  y=10.0, under=24.0),
     "mcp2515": dict(w=28.0, l=40.0, x=45.0, y=10.0),
     "sn65":    dict(w=17.0, l=40.0, x=80.0, y=10.0),
     "shifter": dict(w=13.0, l=17.0, x=45.0, y=57.0),
 }
+
+
+def plat_h(b):
+    """Total platform height for one board (varies -- see 'under' above)."""
+    return b.get("under", UNDER) + PCB_T + LIP
 
 INNER_W, INNER_D = 108.0, 85.0
 OW, OD = INNER_W + 2 * WALL, INNER_D + 2 * WALL
@@ -120,17 +133,19 @@ def build_base():
     shell = diff(outer, [cavity])
     solids.append(shell)
 
-    # board platforms
+    # board platforms -- height (and so void depth) is per-board; see plat_h()
     for b in BOARDS.values():
         cx, cy = board_center(b)
-        solids.append(B([b["w"] + 2 * RIM, b["l"] + 2 * RIM, PLAT_H],
-                        [cx, cy, FLOOR + PLAT_H / 2]))
+        ph = plat_h(b)
+        solids.append(B([b["w"] + 2 * RIM, b["l"] + 2 * RIM, ph],
+                        [cx, cy, FLOOR + ph / 2]))
         # pocket the PCB drops into, cut from the platform top downward
         cutters.append(B([b["w"] + FIT, b["l"] + FIT, POCKET_D + 6],
-                         [cx, cy, FLOOR + PLAT_H - POCKET_D + (POCKET_D + 6) / 2]))
-        # void under the PCB for header pins -- starts at the floor, never cuts it
-        cutters.append(B([b["w"] - 2 * LEDGE, b["l"] - 2 * LEDGE, PLAT_H + 2],
-                         [cx, cy, FLOOR + (PLAT_H + 2) / 2]))
+                         [cx, cy, FLOOR + ph - POCKET_D + (POCKET_D + 6) / 2]))
+        # void under the PCB for header pins / jumper wires -- starts at the
+        # floor, never cuts it
+        cutters.append(B([b["w"] - 2 * LEDGE, b["l"] - 2 * LEDGE, ph + 2],
+                         [cx, cy, FLOOR + (ph + 2) / 2]))
 
     # screw bosses
     for bx, by in BOSSES:
@@ -141,16 +156,23 @@ def build_base():
     base = union(solids)
 
     # --- openings -------------------------------------------------------
-    # USB: enclosed hole on the -Y wall, lined up with the ESP32's connector.
+    # Power cable pass-through for the (now flipped) ESP32.
+    #
+    # With the board mounted component/header-side down, the USB connector's
+    # exact facing direction after the flip depends on which axis it was
+    # flipped about -- straight down through the floor, or down-and-out
+    # through the front wall, or somewhere between. Rather than guess the
+    # angle exactly, this cuts one continuous open corner: floor + front wall
+    # + most of the under-void's front section, all the way from outside the
+    # case to deep under the board. A cable can exit through whichever part
+    # of that opening actually lines up with the connector.
     esp = BOARDS["esp32"]
     ux, _ = inner(esp["x"] + esp["w"] / 2, 0)
-    pcb_top = FLOOR + PLAT_H - POCKET_D + PCB_T
-    cutters.append(B([USB_W, WALL + 6, USB_H], [ux, WALL / 2, pcb_top + 1.5]))
-    # ...and notch the ESP32 pocket's own retaining lip, which otherwise stands
-    # square in the plug path at exactly connector height. Only the lip is
-    # removed (from the PCB surface up); the ledge the board rests on stays.
-    cutters.append(B([USB_W, RIM + 1.0, LIP + 2],
-                     [ux, WALL + esp["y"] - RIM / 2, pcb_top + (LIP + 2) / 2]))
+    esp_ph = plat_h(esp)
+    tunnel_len = 26.0    # how far into the pocket the tunnel reaches (mm)
+    tunnel_y_span = WALL + tunnel_len   # from outside the wall (y=0) to deep in
+    cutters.append(B([CABLE_TUNNEL_W, tunnel_y_span, esp_ph + 2],
+                     [ux, tunnel_y_span / 2, FLOOR + (esp_ph + 2) / 2]))
 
     # CAN harness entries: open-top notches on the -X and +X walls, so a
     # made-up harness drops in instead of having to be threaded through.

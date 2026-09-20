@@ -38,26 +38,37 @@ def main():
           f"overlap volume = {vol:.3f} mm3")
 
     print("\nboard pockets (does the PCB physically drop in?)")
-    ledge_z = E.FLOOR + E.PLAT_H - E.POCKET_D
     for name, b in E.BOARDS.items():
         cx, cy = E.board_center(b)
+        ledge_z = E.FLOOR + E.plat_h(b) - E.POCKET_D
         # a slab the size of the real PCB, sitting on the ledge
         pcb = E.B([b["w"], b["l"], E.PCB_T], [cx, cy, ledge_z + E.PCB_T / 2])
         hit = trimesh.boolean.intersection([base, pcb], engine="manifold")
         v = 0.0 if hit.is_empty else hit.volume
         check(f"{name} PCB clears its pocket", v < 1.0, f"overlap = {v:.3f} mm3")
 
+    print("\nboard voids (room for a jumper-wire bundle under each board?)")
+    for name, b in E.BOARDS.items():
+        cx, cy = E.board_center(b)
+        ph = E.plat_h(b)
+        under = b.get("under", E.UNDER)
+        # a stand-in "wire bundle" block filling most of the void depth
+        bundle = E.B([b["w"] - 2 * E.LEDGE - 2, b["l"] - 2 * E.LEDGE - 2, under - 1],
+                     [cx, cy, E.FLOOR + (under - 1) / 2])
+        hit = trimesh.boolean.intersection([base, bundle], engine="manifold")
+        v = 0.0 if hit.is_empty else hit.volume
+        check(f"{name} void clears a {under:.0f} mm wire bundle", v < 1.0,
+              f"overlap = {v:.3f} mm3")
+
     print("\nopenings")
-    # USB opening must actually line up with the ESP32's board edge
+    # Power-cable tunnel must actually be open, outside-to-inside, at floor level
     esp = E.BOARDS["esp32"]
     ux, _ = E.inner(esp["x"] + esp["w"] / 2, 0)
-    pcb_top = E.FLOOR + E.PLAT_H - E.POCKET_D + E.PCB_T
-    # probe the whole plug path: from outside the wall to the ESP32's board edge
-    y0, y1 = -4.0, E.WALL + esp["y"]
-    probe = E.B([6, y1 - y0, 3], [ux, (y0 + y1) / 2, pcb_top + 1.5])
+    probe = E.B([6, 40, 4], [ux, 10, E.FLOOR + 4])
     hit = trimesh.boolean.intersection([base, probe], engine="manifold")
     v = 0.0 if hit.is_empty else hit.volume
-    check("USB opening is clear through the wall", v < 1.0, f"obstruction = {v:.2f} mm3")
+    check("power-cable tunnel is open (floor to under-board)", v < 1.0,
+          f"obstruction = {v:.2f} mm3")
 
     # each CAN notch should be open from outside to inside
     for side, wx in (("-X (OBD/untrusted)", 0.0), ("+X (ECU/trusted)", E.OW)):

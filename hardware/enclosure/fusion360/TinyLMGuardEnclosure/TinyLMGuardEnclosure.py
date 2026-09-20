@@ -52,15 +52,15 @@ ui = None
 # --------------------------------------------------------------------------
 WALL = 2.4
 FLOOR = 2.4
-INNER_H = 30.0
+INNER_H = 46.0     # v2: raised from 30mm -- the original height only
+                   # budgeted for bare header pins, not a jumper-wire bundle.
 
 PCB_T = 1.6
-UNDER = 7.9
+UNDER = 7.9        # default void depth; the ESP32 overrides this -- see BOARDS
 LIP = 2.5
 RIM = 2.5
 FIT = 0.6
 LEDGE = 3.0
-PLAT_H = UNDER + PCB_T + LIP
 POCKET_D = PCB_T + LIP
 
 LID_T = 3.0
@@ -72,16 +72,24 @@ BOSS_R = 3.2
 BOSS_PILOT = 1.35
 LID_HOLE = 1.7
 
-USB_W, USB_H = 14.0, 12.0
+CABLE_TUNNEL_W = 20.0   # v2: replaces USB_W/USB_H -- see build_base()
 CAN_NOTCH_W = 14.0
 
 # MEASURE YOUR OWN BOARDS -- see module docstring.
+# v2: the ESP32 is mounted flipped (component/header side down), so its
+# jumper wires drop into the floor-side void instead of standing up toward
+# the lid -- hence the much deeper "under" value for that one board only.
 BOARDS = {
-    "esp32":   dict(w=28.5, l=51.5, x=9.0,  y=10.0),
+    "esp32":   dict(w=28.5, l=51.5, x=9.0,  y=10.0, under=24.0),
     "mcp2515": dict(w=28.0, l=40.0, x=45.0, y=10.0),
     "sn65":    dict(w=17.0, l=40.0, x=80.0, y=10.0),
     "shifter": dict(w=13.0, l=17.0, x=45.0, y=57.0),
 }
+
+
+def plat_h(b):
+    """Total platform height for one board (varies -- see 'under' above)."""
+    return b.get("under", UNDER) + PCB_T + LIP
 
 INNER_W, INNER_D = 108.0, 85.0
 OW, OD = INNER_W + 2 * WALL, INNER_D + 2 * WALL
@@ -192,13 +200,14 @@ def build_base(comp):
 
     for bname, b in BOARDS.items():
         cx, cy = board_center(b)
-        solids_extra.append(box(comp, b["w"] + 2 * RIM, b["l"] + 2 * RIM, PLAT_H,
-                                cx, cy, FLOOR + PLAT_H / 2, f"{bname}_platform"))
+        ph = plat_h(b)
+        solids_extra.append(box(comp, b["w"] + 2 * RIM, b["l"] + 2 * RIM, ph,
+                                cx, cy, FLOOR + ph / 2, f"{bname}_platform"))
         cutters.append(box(comp, b["w"] + FIT, b["l"] + FIT, POCKET_D + 6,
-                           cx, cy, FLOOR + PLAT_H - POCKET_D + (POCKET_D + 6) / 2,
+                           cx, cy, FLOOR + ph - POCKET_D + (POCKET_D + 6) / 2,
                            f"{bname}_pocket_cut"))
-        cutters.append(box(comp, b["w"] - 2 * LEDGE, b["l"] - 2 * LEDGE, PLAT_H + 2,
-                           cx, cy, FLOOR + (PLAT_H + 2) / 2, f"{bname}_void_cut"))
+        cutters.append(box(comp, b["w"] - 2 * LEDGE, b["l"] - 2 * LEDGE, ph + 2,
+                           cx, cy, FLOOR + (ph + 2) / 2, f"{bname}_void_cut"))
 
     for bx, by in BOSSES:
         wx, wy = inner(bx, by)
@@ -208,16 +217,23 @@ def build_base(comp):
 
     base = union(comp, shell, solids_extra)
 
-    # USB opening, plus a notch through the ESP32 pocket's own retaining lip
-    # -- without it, the lip stands at connector height directly in the plug
-    # path (this was a real defect the trimesh version's fitcheck.py caught).
+    # v2: power-cable pass-through for the flipped ESP32. With the board
+    # mounted component/header-side down, the exact facing direction of the
+    # USB connector after the flip depends on which axis it was flipped
+    # about -- straight down through the floor, or down-and-out through the
+    # front wall, or somewhere between. Rather than guess the angle, this
+    # cuts one continuous open corner: floor + front wall + part of the
+    # under-void, from outside the case to deep under the board. A cable
+    # exits through whichever part of that opening lines up with the
+    # connector.
     esp = BOARDS["esp32"]
     ux, _ = inner(esp["x"] + esp["w"] / 2, 0)
-    pcb_top = FLOOR + PLAT_H - POCKET_D + PCB_T
-    cutters.append(box(comp, USB_W, WALL + 6, USB_H, ux, WALL / 2, pcb_top + 1.5, "usb_cut"))
-    cutters.append(box(comp, USB_W, RIM + 1.0, LIP + 2,
-                       ux, WALL + esp["y"] - RIM / 2, pcb_top + (LIP + 2) / 2,
-                       "usb_lip_notch_cut"))
+    esp_ph = plat_h(esp)
+    tunnel_len = 26.0
+    tunnel_y_span = WALL + tunnel_len
+    cutters.append(box(comp, CABLE_TUNNEL_W, tunnel_y_span, esp_ph + 2,
+                       ux, tunnel_y_span / 2, FLOOR + (esp_ph + 2) / 2,
+                       "cable_tunnel_cut"))
 
     # CAN harness entries: open-top notches, untrusted side then trusted side
     notch_z = FLOOR + 12
